@@ -1,0 +1,18 @@
+{
+  "name": "Pourover Tracker",
+  "short_name": "Pourover",
+  "description": "Lightweight mobile pourover coffee logger synced with Google Sheets",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#161210",
+  "theme_color": "#161210",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

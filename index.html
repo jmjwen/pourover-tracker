@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#161210" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Pourover" />
+  <title>Pourover Tracker</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icon.svg" alt="" class="brand-icon" />
+        <div>
+          <h1>Pourover</h1>
+          <button id="syncStatusBtn" class="status-pill" type="button">Demo Mode · Tap to connect</button>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="refreshBtn" class="icon-btn" type="button" title="Sync from Sheet" aria-label="Sync from Sheet">↻</button>
+        <button id="settingsBtn" class="icon-btn" type="button" title="Settings" aria-label="Settings">⚙</button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- BREW TAB -->
+      <section id="tab-brew" class="tab-panel active">
+        <!-- Active Bag Picker -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-label">Coffee Bag</span>
+            <button id="newBagBtn" class="text-btn" type="button">+ New Bag</button>
+          </div>
+          <div id="bagChips" class="chip-scroll"></div>
+          <div id="selectedBagMeta" class="bag-meta"></div>
+          <div id="lastBrewBanner" class="last-brew-banner hidden">
+            <div class="last-brew-info">
+              <span class="last-brew-title">Last brew</span>
+              <span id="lastBrewSummary" class="last-brew-text"></span>
+            </div>
+            <button id="loadLastBtn" class="chip-action-btn" type="button">Load</button>
+          </div>
+        </div>
+
+        <!-- Live Brew Timer -->
+        <div class="card timer-card">
+          <div class="timer-top">
+            <div>
+              <span class="card-label">Brew Timer</span>
+              <div id="timerDisplay" class="timer-display">0:00</div>
+            </div>
+            <div class="timer-times">
+              <div class="time-field">
+                <label for="bloomTime">Bloom</label>
+                <input id="bloomTime" type="text" value="0:30" placeholder="0:30" inputmode="text" />
+              </div>
+              <div class="time-field">
+                <label for="drawdownTime">Drawdown</label>
+                <input id="drawdownTime" type="text" value="" placeholder="2:45" inputmode="text" />
+              </div>
+            </div>
+          </div>
+          <div class="timer-controls">
+            <button id="timerStartBtn" class="btn btn-primary" type="button">Start</button>
+            <button id="timerBloomBtn" class="btn btn-secondary" type="button">Mark Bloom</button>
+            <button id="timerResetBtn" class="btn btn-ghost" type="button">Reset</button>
+          </div>
+        </div>
+
+        <!-- Dose, Water & Ratio -->
+        <div class="card">
+          <div class="ratio-header">
+            <span class="card-label">Dose &amp; Water</span>
+            <span id="ratioBadge" class="ratio-badge">15.6 : 1</span>
+          </div>
+          <div class="stepper-grid">
+            <div class="stepper-box">
+              <label for="coffeeWeight">Coffee (g)</label>
+              <div class="stepper">
+                <button type="button" class="step-btn" data-target="coffeeWeight" data-delta="-1">−</button>
+                <input id="coffeeWeight" type="number" step="0.5" min="1" value="18" inputmode="decimal" />
+                <button type="button" class="step-btn" data-target="coffeeWeight" data-delta="1">+</button>
+              </div>
+            </div>
+            <div class="stepper-box">
+              <label for="waterWeight">Water (g)</label>
+              <div class="stepper">
+                <button type="button" class="step-btn" data-target="waterWeight" data-delta="-10">−</button>
+                <input id="waterWeight" type="number" step="1" min="1" value="280" inputmode="decimal" />
+                <button type="button" class="step-btn" data-target="waterWeight" data-delta="10">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Brew Parameters -->
+        <div class="card">
+          <span class="card-label">Brew Parameters</span>
+          <div class="param-group">
+            <label>Dripper</label>
+            <div id="dripperChips" class="pill-row"></div>
+          </div>
+          <div class="param-group">
+            <label>Grinder</label>
+            <div id="grinderChips" class="pill-row"></div>
+          </div>
+          <div class="stepper-grid three-col">
+            <div class="stepper-box">
+              <label for="grindSize">Grind</label>
+              <div class="stepper compact">
+                <button type="button" class="step-btn" data-target="grindSize" data-delta="-1">−</button>
+                <input id="grindSize" type="number" step="1" value="22" inputmode="numeric" />
+                <button type="button" class="step-btn" data-target="grindSize" data-delta="1">+</button>
+              </div>
+            </div>
+            <div class="stepper-box">
+              <label for="tempF">Temp (°F)</label>
+              <div class="stepper compact">
+                <button type="button" class="step-btn" data-target="tempF" data-delta="-1">−</button>
+                <input id="tempF" type="number" step="1" value="204" inputmode="numeric" />
+                <button type="button" class="step-btn" data-target="tempF" data-delta="1">+</button>
+              </div>
+            </div>
+            <div class="stepper-box">
+              <label for="poursCount"># Pours</label>
+              <div class="stepper compact">
+                <button type="button" class="step-btn" data-target="poursCount" data-delta="-1">−</button>
+                <input id="poursCount" type="number" step="1" min="1" value="4" inputmode="numeric" />
+                <button type="button" class="step-btn" data-target="poursCount" data-delta="1">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rating & Notes -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-label">Rating &amp; Notes <span class="muted">(optional)</span></span>
+            <span id="ratingDisplay" class="rating-value">—</span>
+          </div>
+          <div class="rating-row">
+            <input id="ratingSlider" type="range" min="0" max="10" step="0.5" value="0" />
+            <button id="clearRatingBtn" class="text-btn" type="button">Clear</button>
+          </div>
+          <textarea id="brewNotes" rows="2" placeholder="Acidity, sweetness, body, astringency, adjustments for next cup..."></textarea>
+        </div>
+
+        <div class="submit-spacer"></div>
+      </section>
+
+      <!-- HISTORY TAB -->
+      <section id="tab-history" class="tab-panel">
+        <div class="section-header">
+          <h2>Recent Brews</h2>
+          <span id="queueBadge" class="queue-badge hidden"></span>
+        </div>
+        <div id="historyList" class="list-stack"></div>
+      </section>
+
+      <!-- BAGS TAB -->
+      <section id="tab-bags" class="tab-panel">
+        <div class="section-header">
+          <h2>Coffee Bags</h2>
+          <button id="newBagTabBtn" class="btn btn-secondary btn-sm" type="button">+ New Bag</button>
+        </div>
+        <div id="bagsList" class="list-stack"></div>
+      </section>
+    </main>
+
+    <!-- Sticky Log Button (only visible on Brew tab) -->
+    <div id="brewActionBar" class="sticky-action">
+      <button id="logBrewBtn" class="btn btn-primary btn-lg" type="button">Log Brew to Sheet</button>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="brew" type="button">
+        <span class="nav-icon">☕</span>
+        <span>Brew</span>
+      </button>
+      <button class="nav-btn" data-tab="history" type="button">
+        <span class="nav-icon">📋</span>
+        <span>History</span>
+      </button>
+      <button class="nav-btn" data-tab="bags" type="button">
+        <span class="nav-icon">🫘</span>
+        <span>Bags</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>Sheet Connection &amp; Defaults</h3>
+        <button class="icon-btn close-modal" data-close="settingsModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label" for="scriptUrlInput">Google Apps Script Web App URL</label>
+        <input id="scriptUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+        <p class="help-text">Deploy <code>apps-script/Code.gs</code> from your Google Sheet (Extensions → Apps Script → Deploy → Web app) and paste the URL here.</p>
+        <div class="modal-actions">
+          <button id="saveSettingsBtn" class="btn btn-primary" type="button">Save &amp; Sync</button>
+          <button id="resetDemoBtn" class="btn btn-ghost" type="button">Use Demo Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Bag Modal -->
+  <div id="newBagModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>Add Coffee Bag</h3>
+        <button class="icon-btn close-modal" data-close="newBagModal" type="button">✕</button>
+      </div>
+      <form id="newBagForm" class="modal-body form-grid">
+        <div class="two-col">
+          <div>
+            <label class="field-label" for="bagRoaster">Roaster *</label>
+            <input id="bagRoaster" type="text" required placeholder="Onyx" />
+          </div>
+          <div>
+            <label class="field-label" for="bagRoastDate">Roast Date</label>
+            <input id="bagRoastDate" type="text" placeholder="12/1/26" />
+          </div>
+        </div>
+        <div class="two-col">
+          <div>
+            <label class="field-label" for="bagCountry">Country</label>
+            <input id="bagCountry" type="text" placeholder="Ethiopia" />
+          </div>
+          <div>
+            <label class="field-label" for="bagRegion">Region</label>
+            <input id="bagRegion" type="text" placeholder="Guji" />
+          </div>
+        </div>
+        <div class="two-col">
+          <div>
+            <label class="field-label" for="bagVarietal">Varietal</label>
+            <input id="bagVarietal" type="text" placeholder="Heirloom" />
+          </div>
+          <div>
+            <label class="field-label" for="bagProcess">Process</label>
+            <input id="bagProcess" type="text" placeholder="Washed" />
+          </div>
+        </div>
+        <div class="two-col">
+          <div>
+            <label class="field-label" for="bagFarm">Farm / Producer</label>
+            <input id="bagFarm" type="text" placeholder="Optional" />
+          </div>
+          <div>
+            <label class="field-label" for="bagStation">Washing Station</label>
+            <input id="bagStation" type="text" placeholder="Optional" />
+          </div>
+        </div>
+        <div class="two-col">
+          <div>
+            <label class="field-label" for="bagBrand">Brand / Name</label>
+            <input id="bagBrand" type="text" placeholder="Optional" />
+          </div>
+          <div>
+            <label class="field-label" for="bagRoast">Roast</label>
+            <input id="bagRoast" type="text" value="Light" />
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="bagNotes">Tasting Notes</label>
+          <input id="bagNotes" type="text" placeholder="Apricot, White Tea, Honeydew" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" type="submit">Use This Bag</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Rate / Edit Brew Modal -->
+  <div id="rateModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>Rate &amp; Tasting Notes</h3>
+        <button class="icon-btn close-modal" data-close="rateModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="rateBrewSubtitle" class="help-text"></p>
+        <div class="card-header">
+          <label class="field-label" for="editRatingSlider">Rating</label>
+          <span id="editRatingDisplay" class="rating-value">—</span>
+        </div>
+        <input id="editRatingSlider" type="range" min="0" max="10" step="0.5" value="0" />
+        <label class="field-label" for="editNotesInput" style="margin-top: 12px;">Notes</label>
+        <textarea id="editNotesInput" rows="3" placeholder="How did it taste?"></textarea>
+        <div class="modal-actions">
+          <button id="saveRatingBtn" class="btn btn-primary" type="button">Save to Sheet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
