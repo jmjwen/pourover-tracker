@@ -210,11 +210,8 @@ html, body {
 }
 
 .last-brew-banner {
-  margin-top: 10px;
-  padding: 9px 11px;
-  border-radius: 11px;
-  background: var(--surface-2);
-  border: 1px dashed var(--border);
+  padding: 11px 14px;
+  border-style: dashed;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -468,31 +465,15 @@ input:focus, textarea:focus {
   font-weight: 600;
 }
 
-.rating-value {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-}
-
 .rating-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   margin-bottom: 10px;
-}
-
-input[type="range"] {
-  flex: 1;
-  accent-color: var(--accent);
-  height: 28px;
 }
 
 textarea, input[type="text"], input[type="url"], input[type="number"] {
   font-family: inherit;
 }
 
-textarea, .modal input[type="text"], .modal input[type="url"] {
+textarea, .rating-input, .modal input[type="text"], .modal input[type="url"], .modal input[type="number"] {
   width: 100%;
   padding: 10px 12px;
   border-radius: 12px;

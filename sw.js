@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pourover-v1';
+const CACHE_NAME = 'pourover-v5';
 const ASSETS = [
   './',
   './index.html',

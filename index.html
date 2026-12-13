@@ -32,6 +32,15 @@
     <main class="main-content">
       <!-- BREW TAB -->
       <section id="tab-brew" class="tab-panel active">
+        <!-- Last Brew Reference -->
+        <div id="lastBrewBanner" class="card last-brew-banner hidden">
+          <div class="last-brew-info">
+            <span class="last-brew-title">Last brew</span>
+            <span id="lastBrewSummary" class="last-brew-text"></span>
+          </div>
+          <button id="loadLastBtn" class="chip-action-btn" type="button">Load</button>
+        </div>
+
         <!-- Active Bag Picker -->
         <div class="card">
           <div class="card-header">
@@ -40,64 +49,6 @@
           </div>
           <div id="bagChips" class="chip-scroll"></div>
           <div id="selectedBagMeta" class="bag-meta"></div>
-          <div id="lastBrewBanner" class="last-brew-banner hidden">
-            <div class="last-brew-info">
-              <span class="last-brew-title">Last brew</span>
-              <span id="lastBrewSummary" class="last-brew-text"></span>
-            </div>
-            <button id="loadLastBtn" class="chip-action-btn" type="button">Load</button>
-          </div>
-        </div>
-
-        <!-- Live Brew Timer -->
-        <div class="card timer-card">
-          <div class="timer-top">
-            <div>
-              <span class="card-label">Brew Timer</span>
-              <div id="timerDisplay" class="timer-display">0:00</div>
-            </div>
-            <div class="timer-times">
-              <div class="time-field">
-                <label for="bloomTime">Bloom</label>
-                <input id="bloomTime" type="text" value="0:30" placeholder="0:30" inputmode="text" />
-              </div>
-              <div class="time-field">
-                <label for="drawdownTime">Drawdown</label>
-                <input id="drawdownTime" type="text" value="" placeholder="2:45" inputmode="text" />
-              </div>
-            </div>
-          </div>
-          <div class="timer-controls">
-            <button id="timerStartBtn" class="btn btn-primary" type="button">Start</button>
-            <button id="timerBloomBtn" class="btn btn-secondary" type="button">Mark Bloom</button>
-            <button id="timerResetBtn" class="btn btn-ghost" type="button">Reset</button>
-          </div>
-        </div>
-
-        <!-- Dose, Water & Ratio -->
-        <div class="card">
-          <div class="ratio-header">
-            <span class="card-label">Dose &amp; Water</span>
-            <span id="ratioBadge" class="ratio-badge">15.6 : 1</span>
-          </div>
-          <div class="stepper-grid">
-            <div class="stepper-box">
-              <label for="coffeeWeight">Coffee (g)</label>
-              <div class="stepper">
-                <button type="button" class="step-btn" data-target="coffeeWeight" data-delta="-1">−</button>
-                <input id="coffeeWeight" type="number" step="0.5" min="1" value="18" inputmode="decimal" />
-                <button type="button" class="step-btn" data-target="coffeeWeight" data-delta="1">+</button>
-              </div>
-            </div>
-            <div class="stepper-box">
-              <label for="waterWeight">Water (g)</label>
-              <div class="stepper">
-                <button type="button" class="step-btn" data-target="waterWeight" data-delta="-10">−</button>
-                <input id="waterWeight" type="number" step="1" min="1" value="280" inputmode="decimal" />
-                <button type="button" class="step-btn" data-target="waterWeight" data-delta="10">+</button>
-              </div>
-            </div>
-          </div>
         </div>
 
         <!-- Brew Parameters -->
@@ -139,15 +90,64 @@
           </div>
         </div>
 
+        <!-- Dose, Water & Ratio -->
+        <div class="card">
+          <div class="ratio-header">
+            <span class="card-label">Dose &amp; Water</span>
+            <span id="ratioBadge" class="ratio-badge">15.6 : 1</span>
+          </div>
+          <div class="stepper-grid">
+            <div class="stepper-box">
+              <label for="coffeeWeight">Coffee (g)</label>
+              <div class="stepper">
+                <button type="button" class="step-btn" data-target="coffeeWeight" data-delta="-1">−</button>
+                <input id="coffeeWeight" type="number" step="0.5" min="1" value="18" inputmode="decimal" />
+                <button type="button" class="step-btn" data-target="coffeeWeight" data-delta="1">+</button>
+              </div>
+            </div>
+            <div class="stepper-box">
+              <label for="waterWeight">Water (g)</label>
+              <div class="stepper">
+                <button type="button" class="step-btn" data-target="waterWeight" data-delta="-10">−</button>
+                <input id="waterWeight" type="number" step="1" min="1" value="280" inputmode="decimal" />
+                <button type="button" class="step-btn" data-target="waterWeight" data-delta="10">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Brew Timer -->
+        <div class="card timer-card">
+          <div class="timer-top">
+            <div>
+              <span class="card-label">Brew Timer</span>
+              <div id="timerDisplay" class="timer-display">0:00</div>
+            </div>
+            <div class="timer-times">
+              <div class="time-field">
+                <label for="bloomTime">Bloom</label>
+                <input id="bloomTime" type="text" value="0:30" placeholder="0:30" inputmode="text" />
+              </div>
+              <div class="time-field">
+                <label for="drawdownTime">Drawdown</label>
+                <input id="drawdownTime" type="text" value="" placeholder="2:45" inputmode="text" />
+              </div>
+            </div>
+          </div>
+          <div class="timer-controls">
+            <button id="timerStartBtn" class="btn btn-primary" type="button">Start</button>
+            <button id="timerBloomBtn" class="btn btn-secondary" type="button">Mark Bloom</button>
+            <button id="timerResetBtn" class="btn btn-ghost" type="button">Reset</button>
+          </div>
+        </div>
+
         <!-- Rating & Notes -->
         <div class="card">
           <div class="card-header">
             <span class="card-label">Rating &amp; Notes <span class="muted">(optional)</span></span>
-            <span id="ratingDisplay" class="rating-value">—</span>
           </div>
           <div class="rating-row">
-            <input id="ratingSlider" type="range" min="0" max="10" step="0.5" value="0" />
-            <button id="clearRatingBtn" class="text-btn" type="button">Clear</button>
+            <input id="ratingInput" class="rating-input" type="number" min="0" max="10" step="0.5" inputmode="decimal" placeholder="Rating (0–10, e.g. 7.5)" />
           </div>
           <textarea id="brewNotes" rows="2" placeholder="Acidity, sweetness, body, astringency, adjustments for next cup..."></textarea>
         </div>
@@ -225,22 +225,22 @@
       <form id="newBagForm" class="modal-body form-grid">
         <div class="two-col">
           <div>
-            <label class="field-label" for="bagRoaster">Roaster *</label>
-            <input id="bagRoaster" type="text" required placeholder="Onyx" />
-          </div>
-          <div>
             <label class="field-label" for="bagRoastDate">Roast Date</label>
             <input id="bagRoastDate" type="text" placeholder="12/1/26" />
+          </div>
+          <div>
+            <label class="field-label" for="bagRoaster">Roaster *</label>
+            <input id="bagRoaster" type="text" required placeholder="Onyx" />
           </div>
         </div>
         <div class="two-col">
           <div>
-            <label class="field-label" for="bagCountry">Country</label>
-            <input id="bagCountry" type="text" placeholder="Ethiopia" />
+            <label class="field-label" for="bagBrand">Brand</label>
+            <input id="bagBrand" type="text" placeholder="Optional" />
           </div>
           <div>
-            <label class="field-label" for="bagRegion">Region</label>
-            <input id="bagRegion" type="text" placeholder="Guji" />
+            <label class="field-label" for="bagFarm">Farm / Producer</label>
+            <input id="bagFarm" type="text" placeholder="Optional" />
           </div>
         </div>
         <div class="two-col">
@@ -249,24 +249,24 @@
             <input id="bagVarietal" type="text" placeholder="Heirloom" />
           </div>
           <div>
-            <label class="field-label" for="bagProcess">Process</label>
-            <input id="bagProcess" type="text" placeholder="Washed" />
-          </div>
-        </div>
-        <div class="two-col">
-          <div>
-            <label class="field-label" for="bagFarm">Farm / Producer</label>
-            <input id="bagFarm" type="text" placeholder="Optional" />
-          </div>
-          <div>
             <label class="field-label" for="bagStation">Washing Station</label>
             <input id="bagStation" type="text" placeholder="Optional" />
           </div>
         </div>
         <div class="two-col">
           <div>
-            <label class="field-label" for="bagBrand">Brand / Name</label>
-            <input id="bagBrand" type="text" placeholder="Optional" />
+            <label class="field-label" for="bagRegion">Region</label>
+            <input id="bagRegion" type="text" placeholder="Guji" />
+          </div>
+          <div>
+            <label class="field-label" for="bagCountry">Country</label>
+            <input id="bagCountry" type="text" placeholder="Ethiopia" />
+          </div>
+        </div>
+        <div class="two-col">
+          <div>
+            <label class="field-label" for="bagProcess">Process</label>
+            <input id="bagProcess" type="text" placeholder="Washed" />
           </div>
           <div>
             <label class="field-label" for="bagRoast">Roast</label>
@@ -277,6 +277,7 @@
           <label class="field-label" for="bagNotes">Tasting Notes</label>
           <input id="bagNotes" type="text" placeholder="Apricot, White Tea, Honeydew" />
         </div>
+        <p id="bagAutoHint" class="help-text hidden"></p>
         <div class="modal-actions">
           <button class="btn btn-primary" type="submit">Use This Bag</button>
         </div>
@@ -293,11 +294,8 @@
       </div>
       <div class="modal-body">
         <p id="rateBrewSubtitle" class="help-text"></p>
-        <div class="card-header">
-          <label class="field-label" for="editRatingSlider">Rating</label>
-          <span id="editRatingDisplay" class="rating-value">—</span>
-        </div>
-        <input id="editRatingSlider" type="range" min="0" max="10" step="0.5" value="0" />
+        <label class="field-label" for="editRatingInput">Rating (0–10)</label>
+        <input id="editRatingInput" type="number" min="0" max="10" step="0.5" inputmode="decimal" placeholder="e.g. 7.5" />
         <label class="field-label" for="editNotesInput" style="margin-top: 12px;">Notes</label>
         <textarea id="editNotesInput" rows="3" placeholder="How did it taste?"></textarea>
         <div class="modal-actions">

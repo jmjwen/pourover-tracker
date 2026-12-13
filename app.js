@@ -165,7 +165,6 @@
     selectedBagKey: localStorage.getItem(STORAGE_KEYS.selectedBagKey) || '',
     selectedDripper: 'Hario V60-02',
     selectedGrinder: 'Comandante C40 Mk 4',
-    ratingTouched: false,
     editingBrew: null,
     timer: {
       running: false,
@@ -242,6 +241,96 @@
     el.classList.remove('hidden');
     clearTimeout(showToast._t);
     showToast._t = setTimeout(() => el.classList.add('hidden'), 2800);
+  }
+
+  const REGION_TO_COUNTRY = [
+    ['Ethiopia', ['guji', 'gedeb', 'yirgacheffe', 'sidama', 'sidamo', 'gera', 'anderacha', 'jimma', 'limu', 'harrar', 'kochere', 'worka', 'chelbesa', 'uraga', 'hambela', 'kaffa', 'bensa']],
+    ['Colombia', ['huila', 'pitalito', 'palestina', 'acevedo', 'narino', 'nariño', 'aponte', 'cauca', 'antioquia', 'quindio', 'tolima', 'risaralda', 'caldas', 'valle del cauca', 'cundinamarca']],
+    ['Kenya', ['nyeri', 'kirinyaga', 'muranga', "murang'a", 'kiambu', 'embu', 'meru', 'kericho', 'kisii']],
+    ['Costa Rica', ['central valley', 'tarrazu', 'tarrazú', 'west valley', 'tres rios', 'brunca', 'orosi']],
+    ['Guatemala', ['antigua', 'huehuetenango', 'acatenango', 'coban', 'cobán', 'fraijanes', 'atitlan', 'atitlán', 'san marcos']],
+    ['Panama', ['boquete', 'volcan', 'volcán', 'renacimiento', 'chiriqui', 'chiriquí']],
+    ['Peru', ['cajamarca', 'cusco', 'amazonas', 'junin', 'junín', 'san martin', 'san martín', 'puno']],
+    ['Brazil', ['sul de minas', 'cerrado', 'mogiana', 'chapada diamantina', 'mantiqueira']],
+    ['Rwanda', ['nyamasheke', 'karongi', 'gakenke', 'rulindo', 'huye', 'nyamagabe']],
+    ['Burundi', ['kayanza', 'ngozi', 'muyinga', 'kirundo', 'muramvya']],
+    ['India', ['chikmagalur', 'chikmagular', 'coorg', 'kodagu', 'bababudangiri', 'araku', 'nilgiris']],
+    ['Thailand', ['chiang mai', 'chiang rai', 'mae hong son', 'doi chang']],
+    ['Ecuador', ['loja', 'pichincha', 'imbabura', 'zamora']],
+    ['El Salvador', ['santa ana', 'apanecca', 'ilamatepec', 'chalatenango', 'usulutan']],
+    ['Honduras', ['copan', 'copán', 'marcala', 'intibuca', 'intibucá', 'comayagua', 'santa barbara']],
+    ['Mexico', ['chiapas', 'oaxaca', 'veracruz', 'puebla', 'guerrero']],
+    ['Indonesia', ['aceh', 'gayo', 'sumatra', 'java', 'bali', 'kintamani', 'flores', 'sulawesi', 'toraja']],
+  ];
+
+  const STATION_OR_FARM_RULES = [
+    { match: 'chelbesa', region: 'Gedeb, Yirgacheffe', country: 'Ethiopia' },
+    { match: 'bishan wate', region: 'Guji', country: 'Ethiopia' },
+    { match: 'kiamwangi', region: 'Nyeri County', country: 'Kenya' },
+    { match: 'el mirador', region: 'Pitalito, Huila', country: 'Colombia' },
+    { match: 'finca betania', region: 'Palestina, Huila', country: 'Colombia' },
+    { match: 'el paraiso', region: 'Cauca', country: 'Colombia' },
+    { match: 'la palma', region: 'Cundinamarca', country: 'Colombia' },
+    { match: 'el injerto', region: 'Huehuetenango', country: 'Guatemala' },
+  ];
+
+  const VARIETAL_TO_COUNTRY = [
+    ['Kenya', ['sl-28', 'sl28', 'sl-34', 'sl34', 'ruiru 11', 'batian']],
+    ['India', ['selection 795', 's795']],
+    ['Colombia', ['pink bourbon']],
+    ['Ethiopia', ['landrace', 'ethiopian heirloom']],
+  ];
+
+  function applyBagContextRules() {
+    const farm = $('bagFarm').value.trim().toLowerCase();
+    const station = $('bagStation').value.trim().toLowerCase();
+    const region = $('bagRegion').value.trim().toLowerCase();
+    const varietal = $('bagVarietal').value.trim().toLowerCase();
+    const filled = [];
+
+    const setIfBlank = (id, label, val) => {
+      const el = $(id);
+      if (val && !el.value.trim()) {
+        el.value = val;
+        filled.push(`${label}: ${val}`);
+      }
+    };
+
+    const placeText = `${station} ${farm}`.trim();
+    if (placeText) {
+      for (const rule of STATION_OR_FARM_RULES) {
+        if (placeText.includes(rule.match)) {
+          setIfBlank('bagRegion', 'Region', rule.region);
+          setIfBlank('bagCountry', 'Country', rule.country);
+          break;
+        }
+      }
+    }
+
+    const regionNow = $('bagRegion').value.trim().toLowerCase() || region;
+    if (regionNow && !$('bagCountry').value.trim()) {
+      for (const [country, keywords] of REGION_TO_COUNTRY) {
+        if (keywords.some((kw) => regionNow.includes(kw))) {
+          setIfBlank('bagCountry', 'Country', country);
+          break;
+        }
+      }
+    }
+
+    if (varietal && !$('bagCountry').value.trim()) {
+      for (const [country, keywords] of VARIETAL_TO_COUNTRY) {
+        if (keywords.some((kw) => varietal.includes(kw))) {
+          setIfBlank('bagCountry', 'Country', country);
+          break;
+        }
+      }
+    }
+
+    if (filled.length > 0) {
+      const hint = $('bagAutoHint');
+      hint.textContent = `Auto-filled ${filled.join(' · ')}`;
+      hint.classList.remove('hidden');
+    }
   }
 
   function formatDuration(ms) {
@@ -527,14 +616,7 @@
   function openRateModal(brew) {
     state.editingBrew = brew;
     $('rateBrewSubtitle').textContent = `${bagTitle(brew.bean || {})} · ${brew.date} · ${brew.coffeeWeight}g/${brew.waterWeight}g`;
-    const r = parseFloat(brew.rating);
-    if (!isNaN(r)) {
-      $('editRatingSlider').value = r;
-      $('editRatingDisplay').textContent = r.toFixed(1).replace(/\.0$/, '');
-    } else {
-      $('editRatingSlider').value = 0;
-      $('editRatingDisplay').textContent = '—';
-    }
+    $('editRatingInput').value = brew.rating || '';
     $('editNotesInput').value = brew.notes || '';
     openModal('rateModal');
   }
@@ -594,7 +676,7 @@
     const coffeeWeight = $('coffeeWeight').value;
     const waterWeight = $('waterWeight').value;
     const ratio = coffeeWeight > 0 && waterWeight > 0 ? (waterWeight / coffeeWeight).toFixed(1) : '';
-    const ratingVal = state.ratingTouched ? $('ratingSlider').value : '';
+    const ratingVal = $('ratingInput').value.trim();
 
     const brew = {
       date: formatShortDate(new Date()),
@@ -648,15 +730,13 @@
   function resetAfterLog() {
     resetTimer();
     $('brewNotes').value = '';
-    state.ratingTouched = false;
-    $('ratingSlider').value = 0;
-    $('ratingDisplay').textContent = '—';
+    $('ratingInput').value = '';
   }
 
   async function handleSaveRating() {
     const brew = state.editingBrew;
     if (!brew) return;
-    const rating = $('editRatingDisplay').textContent === '—' ? '' : $('editRatingSlider').value;
+    const rating = $('editRatingInput').value.trim();
     const notes = $('editNotesInput').value.trim();
 
     brew.rating = rating;
@@ -711,20 +791,6 @@
     $('coffeeWeight').addEventListener('input', updateRatio);
     $('waterWeight').addEventListener('input', updateRatio);
 
-    $('ratingSlider').addEventListener('input', (e) => {
-      state.ratingTouched = true;
-      $('ratingDisplay').textContent = Number(e.target.value).toFixed(1).replace(/\.0$/, '');
-    });
-    $('clearRatingBtn').addEventListener('click', () => {
-      state.ratingTouched = false;
-      $('ratingSlider').value = 0;
-      $('ratingDisplay').textContent = '—';
-    });
-
-    $('editRatingSlider').addEventListener('input', (e) => {
-      $('editRatingDisplay').textContent = Number(e.target.value).toFixed(1).replace(/\.0$/, '');
-    });
-
     $('timerStartBtn').addEventListener('click', toggleTimer);
     $('timerBloomBtn').addEventListener('click', markBloom);
     $('timerResetBtn').addEventListener('click', resetTimer);
@@ -767,8 +833,18 @@
       showToast('Switched to Demo Mode');
     });
 
-    $('newBagBtn').addEventListener('click', () => openModal('newBagModal'));
-    $('newBagTabBtn').addEventListener('click', () => openModal('newBagModal'));
+    $('newBagBtn').addEventListener('click', () => {
+      $('bagAutoHint').classList.add('hidden');
+      openModal('newBagModal');
+    });
+    $('newBagTabBtn').addEventListener('click', () => {
+      $('bagAutoHint').classList.add('hidden');
+      openModal('newBagModal');
+    });
+
+    ['bagFarm', 'bagVarietal', 'bagStation', 'bagRegion'].forEach((id) => {
+      $(id).addEventListener('change', applyBagContextRules);
+    });
 
     $('newBagForm').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -795,6 +871,7 @@
       localStorage.setItem(STORAGE_KEYS.selectedBagKey, bag.key);
       $('newBagForm').reset();
       $('bagRoast').value = 'Light';
+      $('bagAutoHint').classList.add('hidden');
       closeModal('newBagModal');
       renderAll();
       showToast('Bag added & selected');
