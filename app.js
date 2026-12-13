@@ -759,6 +759,175 @@
     }
   }
 
+  function parseTimeToSec(str) {
+    if (!str) return null;
+    const parts = String(str).trim().split(':');
+    if (parts.length !== 2) return null;
+    const m = parseInt(parts[0] || '0', 10);
+    const s = parseInt(parts[1], 10);
+    return (!isNaN(m) && !isNaN(s)) ? m * 60 + s : null;
+  }
+
+  function renderAnalytics() {
+    const el = $('analyticsContent');
+    if (!el) return;
+    const beans = state.data.beans || [];
+    const brews = state.data.recentBrews || [];
+
+    const totalBrews = beans.reduce((sum, b) => sum + (b.brewCount || 0), 0) || brews.length;
+    let ratingSum = 0;
+    let ratingCount = 0;
+    for (const b of beans) {
+      if (b.ratingSum && b.ratingCount) {
+        ratingSum += b.ratingSum;
+        ratingCount += b.ratingCount;
+      }
+    }
+    if (ratingCount === 0) {
+      for (const br of brews) {
+        const r = parseFloat(br.rating);
+        if (!isNaN(r)) {
+          ratingSum += r;
+          ratingCount += 1;
+        }
+      }
+    }
+    const avgRating = ratingCount > 0 ? (ratingSum / ratingCount).toFixed(1) : '—';
+
+    const ratedBeans = beans.filter((b) => b.avgRating !== null && b.avgRating !== undefined);
+    ratedBeans.sort((a, b) => (b.avgRating - a.avgRating) || (b.brewCount - a.brewCount));
+    const topBag = ratedBeans[0];
+
+    // Group by Roaster and Country (all-time from beans)
+    const groupStats = (field) => {
+      const map = new Map();
+      for (const b of beans) {
+        const key = (b[field] || '').trim() || 'Unknown';
+        if (!map.has(key)) map.set(key, { name: key, brews: 0, rSum: 0, rCnt: 0 });
+        const entry = map.get(key);
+        entry.brews += b.brewCount || 0;
+        entry.rSum += b.ratingSum || 0;
+        entry.rCnt += b.ratingCount || 0;
+      }
+      return Array.from(map.values())
+        .filter((x) => x.brews > 0)
+        .sort((a, b) => b.brews - a.brews)
+        .slice(0, 6);
+    };
+
+    const renderBarGroup = (title, items) => {
+      if (!items.length) return '';
+      const maxBrews = Math.max(...items.map((i) => i.brews), 1);
+      return `
+        <div class="card">
+          <span class="card-label">${title}</span>
+          <div class="bar-list">
+            ${items.map((item) => {
+              const pct = Math.round((item.brews / maxBrews) * 100);
+              const avg = item.rCnt > 0 ? ` · ★ ${(item.rSum / item.rCnt).toFixed(1)}` : '';
+              return `
+                <div>
+                  <div class="bar-row-head">
+                    <span>${escapeHtml(item.name)}</span>
+                    <span class="muted">${item.brews} brews${avg}</span>
+                  </div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    };
+
+    // Recent Rating Trend Sparkline
+    const ratedRecent = brews
+      .filter((b) => !isNaN(parseFloat(b.rating)))
+      .slice(0, 20)
+      .reverse();
+
+    let sparkHtml = '';
+    if (ratedRecent.length >= 2) {
+      const vals = ratedRecent.map((b) => parseFloat(b.rating));
+      const minV = Math.min(...vals, 4);
+      const maxV = Math.max(...vals, 9);
+      const span = maxV - minV || 1;
+      const w = 300;
+      const h = 64;
+      const pts = vals.map((v, i) => {
+        const x = (i / (vals.length - 1)) * (w - 16) + 8;
+        const y = h - 8 - ((v - minV) / span) * (h - 16);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      sparkHtml = `
+        <div class="card">
+          <div class="card-header" style="margin-bottom:2px;">
+            <span class="card-label">Recent Rating Trend (Last ${vals.length} Rated)</span>
+            <span class="muted">Latest ★ ${vals[vals.length - 1]}</span>
+          </div>
+          <svg class="sparkline-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+            <polyline fill="none" stroke="#e2a86b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />
+          </svg>
+        </div>
+      `;
+    }
+
+    // Sweet spot from recent brews rated >= 7
+    const goodBrews = brews.filter((b) => parseFloat(b.rating) >= 7);
+    const avgNum = (arr, fn) => {
+      const nums = arr.map(fn).filter((n) => n !== null && !isNaN(n));
+      return nums.length ? (nums.reduce((a, b) => a + b, 0) / nums.length) : null;
+    };
+    let sweetHtml = '';
+    if (goodBrews.length > 0) {
+      const avgRatio = avgNum(goodBrews, (b) => parseFloat(b.ratio));
+      const avgGrind = avgNum(goodBrews, (b) => parseFloat(b.grindSize));
+      const avgTemp = avgNum(goodBrews, (b) => parseFloat(b.temp));
+      const avgSec = avgNum(goodBrews, (b) => parseTimeToSec(b.drawdownTime));
+      const avgDraw = avgSec !== null ? formatDuration(avgSec * 1000) : '—';
+      sweetHtml = `
+        <div class="card">
+          <div class="card-header" style="margin-bottom:2px;">
+            <span class="card-label">Sweet Spot (Rated ★ 7+)</span>
+            <span class="muted">${goodBrews.length} recent brews</span>
+          </div>
+          <div class="sweet-grid">
+            <div class="sweet-box"><div class="sweet-box-title">Avg Ratio</div><div class="sweet-box-val">${avgRatio ? avgRatio.toFixed(1) + ':1' : '—'}</div></div>
+            <div class="sweet-box"><div class="sweet-box-title">Avg Grind</div><div class="sweet-box-val">${avgGrind ? avgGrind.toFixed(1) : '—'}</div></div>
+            <div class="sweet-box"><div class="sweet-box-title">Avg Temp</div><div class="sweet-box-val">${avgTemp ? Math.round(avgTemp) + '°F' : '—'}</div></div>
+            <div class="sweet-box"><div class="sweet-box-title">Avg Drawdown</div><div class="sweet-box-val">${avgDraw}</div></div>
+          </div>
+        </div>
+      `;
+    }
+
+    el.innerHTML = `
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-value">${totalBrews}</div>
+          <div class="kpi-label">Total Brews</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value">${beans.length}</div>
+          <div class="kpi-label">Coffee Bags</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value">${avgRating === '—' ? '—' : '★ ' + avgRating}</div>
+          <div class="kpi-label">Overall Avg Rating</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value">${topBag ? '★ ' + topBag.avgRating : '—'}</div>
+          <div class="kpi-label">Top Rated Bag</div>
+          <div class="kpi-sub">${topBag ? escapeHtml(bagTitle(topBag)) : ''}</div>
+        </div>
+      </div>
+      ${sparkHtml}
+      ${sweetHtml}
+      ${renderBarGroup('Top Roasters (All-Time)', groupStats('roaster'))}
+      ${renderBarGroup('Top Origins (All-Time)', groupStats('country'))}
+    `;
+  }
+
   function renderAll() {
     renderStatus();
     renderBagChips();
@@ -766,6 +935,7 @@
     updateRatio();
     renderHistory();
     renderBags();
+    renderAnalytics();
     updateQueueBadge();
   }
 
