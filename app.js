@@ -1,4 +1,6 @@
 (() => {
+  const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxI0lzY9G6Px6nLpEidbscTSNyUpIVpr3gTL9bZ4uv7voGR64puLTalfbdlSwcf6BvRRg/exec';
+
   const STORAGE_KEYS = {
     scriptUrl: 'pourover_script_url',
     cachedData: 'pourover_cached_data',
@@ -160,7 +162,7 @@
   };
 
   const state = {
-    scriptUrl: localStorage.getItem(STORAGE_KEYS.scriptUrl) || '',
+    scriptUrl: localStorage.getItem(STORAGE_KEYS.scriptUrl) || DEFAULT_SCRIPT_URL,
     data: loadInitialData(),
     selectedBagKey: localStorage.getItem(STORAGE_KEYS.selectedBagKey) || '',
     selectedDripper: 'Hario V60-02',
@@ -181,7 +183,7 @@
     try {
       const cached = localStorage.getItem(STORAGE_KEYS.cachedData);
       if (cached) return JSON.parse(cached);
-    } catch (_) {}
+    } catch (_) { }
     return structuredClone(DEMO_DATA);
   }
 
@@ -878,7 +880,7 @@
     });
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js').catch(() => { });
     }
 
     renderAll();
