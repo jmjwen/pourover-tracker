@@ -168,6 +168,7 @@
     selectedDripper: 'Hario V60-02',
     selectedGrinder: 'Comandante C40 Mk 4',
     editingBrew: null,
+    editingBagKey: null,
     timer: {
       running: false,
       startMs: 0,
@@ -526,6 +527,7 @@
             <div class="item-stats">${count}${avg}</div>
             <div class="item-actions">
               <button type="button" class="btn btn-primary btn-sm select-bag-btn" data-key="${escapeHtml(b.key)}">Brew This Bag</button>
+              <button type="button" class="btn btn-secondary btn-sm edit-bag-btn" data-key="${escapeHtml(b.key)}">Edit</button>
             </div>
           </div>
         `;
@@ -538,6 +540,13 @@
         localStorage.setItem(STORAGE_KEYS.selectedBagKey, state.selectedBagKey);
         renderBagChips();
         switchTab('brew');
+      });
+    });
+
+    list.querySelectorAll('.edit-bag-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const bag = getAllBeans().find((b) => b.key === btn.dataset.key);
+        if (bag) openBagModal(bag);
       });
     });
   }
@@ -613,6 +622,33 @@
 
   function closeModal(id) {
     $(id).classList.add('hidden');
+  }
+
+  function openBagModal(bag = null) {
+    $('bagAutoHint').classList.add('hidden');
+    if (bag) {
+      state.editingBagKey = bag.key;
+      $('bagModalTitle').textContent = 'Edit Coffee Bag';
+      $('bagModalSubmitBtn').textContent = 'Save Bag';
+      $('bagRoastDate').value = bag.roastDate || '';
+      $('bagRoaster').value = bag.roaster || '';
+      $('bagBrand').value = bag.brand || '';
+      $('bagFarm').value = bag.farm || '';
+      $('bagVarietal').value = bag.varietal || '';
+      $('bagStation').value = bag.washingStation || '';
+      $('bagRegion').value = bag.region || '';
+      $('bagCountry').value = bag.country || '';
+      $('bagProcess').value = bag.process || '';
+      $('bagRoast').value = bag.roast || 'Light';
+      $('bagNotes').value = bag.tastingNotes || '';
+    } else {
+      state.editingBagKey = null;
+      $('newBagForm').reset();
+      $('bagRoast').value = 'Light';
+      $('bagModalTitle').textContent = 'Add Coffee Bag';
+      $('bagModalSubmitBtn').textContent = 'Use This Bag';
+    }
+    openModal('newBagModal');
   }
 
   function openRateModal(brew) {
@@ -895,7 +931,7 @@
             <div class="sweet-box"><div class="sweet-box-title">Avg Ratio</div><div class="sweet-box-val">${avgRatio ? avgRatio.toFixed(1) + ':1' : '—'}</div></div>
             <div class="sweet-box"><div class="sweet-box-title">Avg Grind</div><div class="sweet-box-val">${avgGrind ? avgGrind.toFixed(1) : '—'}</div></div>
             <div class="sweet-box"><div class="sweet-box-title">Avg Temp</div><div class="sweet-box-val">${avgTemp ? Math.round(avgTemp) + '°F' : '—'}</div></div>
-            <div class="sweet-box"><div class="sweet-box-title">Avg Drawdown</div><div class="sweet-box-val">${avgDraw}</div></div>
+            <div class="sweet-box"><div class="sweet-box-title">Avg Total Brew Time</div><div class="sweet-box-val">${avgDraw}</div></div>
           </div>
         </div>
       `;
@@ -1005,20 +1041,19 @@
       showToast('Switched to Demo Mode');
     });
 
-    $('newBagBtn').addEventListener('click', () => {
-      $('bagAutoHint').classList.add('hidden');
-      openModal('newBagModal');
-    });
-    $('newBagTabBtn').addEventListener('click', () => {
-      $('bagAutoHint').classList.add('hidden');
-      openModal('newBagModal');
+    $('newBagBtn').addEventListener('click', () => openBagModal());
+    $('newBagTabBtn').addEventListener('click', () => openBagModal());
+    $('editBagBtn').addEventListener('click', () => {
+      const bag = getAllBeans().find((b) => b.key === state.selectedBagKey);
+      if (bag) openBagModal(bag);
+      else showToast('Select or add a bag first');
     });
 
     ['bagFarm', 'bagVarietal', 'bagStation', 'bagRegion'].forEach((id) => {
       $(id).addEventListener('change', applyBagContextRules);
     });
 
-    $('newBagForm').addEventListener('submit', (e) => {
+    $('newBagForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const bag = {
         roastDate: $('bagRoastDate').value.trim(),
@@ -1036,6 +1071,41 @@
         avgRating: null,
       };
       bag.key = [bag.roastDate, bag.roaster, bag.brand, bag.farm, bag.varietal, bag.region, bag.country, bag.process].join('|');
+
+      const oldKey = state.editingBagKey;
+      state.editingBagKey = null;
+
+      if (oldKey) {
+        const custom = getCustomBags().map((b) => (b.key === oldKey ? { ...b, ...bag } : b));
+        localStorage.setItem(STORAGE_KEYS.customBags, JSON.stringify(custom));
+
+        state.data.beans = (state.data.beans || []).map((b) => (b.key === oldKey ? { ...b, ...bag } : b));
+        state.data.recentBrews = (state.data.recentBrews || []).map((br) =>
+          br.beanKey === oldKey ? { ...br, beanKey: bag.key, bean: { ...br.bean, ...bag } } : br
+        );
+        localStorage.setItem(STORAGE_KEYS.cachedData, JSON.stringify(state.data));
+
+        if (state.selectedBagKey === oldKey) {
+          state.selectedBagKey = bag.key;
+          localStorage.setItem(STORAGE_KEYS.selectedBagKey, bag.key);
+        }
+
+        closeModal('newBagModal');
+        renderAll();
+
+        if (!state.scriptUrl) {
+          showToast('Bag updated locally');
+          return;
+        }
+        try {
+          const res = await postToScript({ action: 'updateBag', oldKey, bag });
+          showToast(res.updatedRows ? `Updated bag (${res.updatedRows} rows in Sheet)` : 'Bag updated');
+        } catch (err) {
+          showToast(`Sheet update failed: ${err.message}`);
+        }
+        return;
+      }
+
       const custom = getCustomBags().filter((b) => b.key !== bag.key);
       custom.unshift(bag);
       localStorage.setItem(STORAGE_KEYS.customBags, JSON.stringify(custom));

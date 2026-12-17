@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pourover-v7';
+const CACHE_NAME = 'pourover-v11';
 const ASSETS = [
   './',
   './index.html',
@@ -33,9 +33,9 @@ self.addEventListener('fetch', (event) => {
   if (url.hostname.includes('script.google.com') || url.hostname.includes('googleusercontent.com')) {
     return;
   }
-  // Network-first so updates on GitHub Pages load cleanly; fall back to cache when offline
+  // Network-first with HTTP revalidation so GitHub Pages updates load immediately
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((res) => {
         if (res && res.status === 200) {
           const clone = res.clone();

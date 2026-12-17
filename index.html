@@ -45,7 +45,10 @@
         <div class="card">
           <div class="card-header">
             <span class="card-label">Coffee Bag</span>
-            <button id="newBagBtn" class="text-btn" type="button">+ New Bag</button>
+            <div style="display:flex;gap:8px;">
+              <button id="editBagBtn" class="text-btn" type="button">Edit</button>
+              <button id="newBagBtn" class="text-btn" type="button">+ New Bag</button>
+            </div>
           </div>
           <div id="bagChips" class="chip-scroll"></div>
           <div id="selectedBagMeta" class="bag-meta"></div>
@@ -129,8 +132,8 @@
                 <input id="bloomTime" type="text" value="0:30" placeholder="0:30" inputmode="text" />
               </div>
               <div class="time-field">
-                <label for="drawdownTime">Drawdown</label>
-                <input id="drawdownTime" type="text" value="" placeholder="2:45" inputmode="text" />
+                <label for="drawdownTime">Total Brew Time</label>
+                <input id="drawdownTime" type="text" value="" placeholder="3:15" inputmode="text" />
               </div>
             </div>
           </div>
@@ -231,7 +234,7 @@
   <div id="newBagModal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-sheet">
       <div class="modal-header">
-        <h3>Add Coffee Bag</h3>
+        <h3 id="bagModalTitle">Add Coffee Bag</h3>
         <button class="icon-btn close-modal" data-close="newBagModal" type="button">✕</button>
       </div>
       <form id="newBagForm" class="modal-body form-grid">
@@ -291,7 +294,7 @@
         </div>
         <p id="bagAutoHint" class="help-text hidden"></p>
         <div class="modal-actions">
-          <button class="btn btn-primary" type="submit">Use This Bag</button>
+          <button id="bagModalSubmitBtn" class="btn btn-primary" type="submit">Use This Bag</button>
         </div>
       </form>
     </div>
